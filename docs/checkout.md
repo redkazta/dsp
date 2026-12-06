@@ -5,6 +5,9 @@ Flujo de compra de la tienda (`storefront/`). Usuarios registrados en
 `/invitado/confirmacion`. Los precios, el stock y el envío se recalculan en
 `/api/checkout`.
 
+> Para el detalle de avisos, estados, animaciones y feedback de UI —lo que se
+> ve y cuándo— ver [`ux-checkout.md`](ux-checkout.md).
+
 ## 1. Dirección de envío: ZIP primero
 
 El formulario de `components/checkout/CheckoutPage.astro` captura la dirección

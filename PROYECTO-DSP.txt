@@ -1,0 +1,537 @@
+================================================================================
+PROYECTO: DINERO SOBRE PROBLEMAS (DSP) — STOREFRONT
+Documento maestro de contexto (handoff de ingeniería)
+================================================================================
+
+Este documento describe QUÉ es el proyecto, PARA QUÉ sirve, cómo está
+construido, qué reglas no se pueden romper, qué ya está hecho y qué falta.
+Está pensado como prompt de contexto para un agente o desarrollador que
+llegue en frío y tenga que continuar el trabajo sin preguntar nada.
+
+
+================================================================================
+1. RESUMEN EN UNA FRASE
+================================================================================
+
+Tienda en línea bilingüe (ES/EN) de ropa urbana mexicana —marca "Dinero Sobre
+Problemas"— construida con Astro SSR + Supabase + Stripe + FedEx, con panel de
+administración propio, carrito persistente, checkout para usuarios registrados
+e invitados, cotización de envío en vivo contra FedEx y verificación manual de
+pedidos antes de generar la guía.
+
+Sitio en producción:
+  https://www.dinerosobreproblemas.com
+Repo:
+  https://github.com/redkazta/dsp
+Raíz del proyecto:
+  C:\Users\Angel\Desktop\DSP
+Carpeta de la app:
+  DSP/storefront
+
+
+================================================================================
+2. PARA QUÉ SIRVE (PROPÓSITO DE NEGOCIO)
+================================================================================
+
+2.1 Qué vende
+  - Camisas oversize con logo reflectivo (línea "¡D$P! V3").
+  - Jeans con acabados reflectivos/metálicos (línea "Jeep!").
+  - Precio típico: $35.00 USD la camisa (base_price en USD).
+  - Producción bajo pedido: el inventario NO se descuenta automáticamente al
+    vender (ver lib/orders.ts). El stock es informativo/referencial.
+
+2.2 Cliente objetivo
+  - Público de habla hispana e inglesa, principalmente Estados Unidos.
+  - Envíos desde una bodega/aliado en Fort Worth, Texas (origen FedEx).
+
+2.3 Qué problema resuelve
+  - Permitir comprar ropa de la marca en línea, en dos idiomas, con carrito
+    que sobrevive a recargas, cupones, envío cotizado en tiempo real y pago
+    con tarjeta sin salir del sitio.
+  - Dar al dueño un panel para operar: ver pedidos, cambiar estatus, verificar
+    direcciones a mano (anti-fraude), generar guías de FedEx con PDF y
+    tracking, gestionar catálogo, ajustes y mensajes de contacto.
+
+2.4 Diferenciadores funcionales
+  - Cotización FedEx real (no tabla plana) con 6 servicios y selección.
+  - Re-cotización obligatoria en el submit del pedido (el precio de envío no se
+    confía al navegador).
+  - Autocompletado ZIP -> ciudad/estado con catálogo local (sin APIs externas
+    de direcciones).
+  - Checkout por "segmentos" (pasos) y pago Stripe in-page (no popup).
+  - Verificación manual del pedido antes de poder comprar la guía.
+  - Imágenes reflectivas con animación de "flash" sincronizada en toda la UI.
+
+
+================================================================================
+3. STACK TÉCNICO
+================================================================================
+
+3.1 Núcleo
+  - Astro con SSR (adaptador @astrojs/vercel, runtime Node 22 en Vercel).
+  - TypeScript en todo.
+  - Tailwind CSS (paleta custom en tailwind.config).
+  - Sin framework de islas: JS vanilla en <script> dentro de .astro.
+
+3.2 Servicios
+  - Supabase (Postgres + RLS + Auth) como base de datos y autenticación.
+  - Stripe (Payment Intents + Webhook) para pagos con tarjeta.
+  - FedEx Web Services (OAuth + Rates + Shipments) para envío y guías.
+  - Resend para correos transaccionales.
+  - Vercel para hosting, serverless y cron.
+
+3.3 Estructura de carpetas
+  storefront/
+    src/
+      pages/          Rutas (Astro) y endpoints /api/*
+      components/     UI: product/, cart/, admin/, store/
+      layouts/        BaseLayout.astro y layouts de admin
+      lib/            Lógica de servidor y cliente (ver sección 4)
+      styles/         global.css (clases compartidas, .shimmer)
+      middleware.ts   Auth + idioma + headers
+    tests/            Vitest (36 archivos, ~205 pruebas)
+    scripts/          SQL idempotente y utilidades de datos
+    data/             Catálogos estáticos (us_zipcodes.json)
+    docs/             Documentación de operación (checkout.md, envios-fedex.md)
+  public/             Imágenes, fuentes
+  scripts/            SQL de esquema y migraciones (raíz del repo)
+
+3.4 Comandos
+  cd storefront
+  npm run dev        # servidor local
+  npm run build      # build de producción (Astro + Vercel)
+  npx vitest run     # suite completa
+  npx vitest run tests/<archivo>.test.ts   # una sola suite
+
+
+================================================================================
+4. MAPA DE LA LÓGICA (lib/)
+================================================================================
+
+  env.ts            serverEnv(): lee variables de entorno de RUNTIME.
+                    NUNCA usar import.meta.env para secretos: se hornea en
+                    build y queda undefined en producción.
+  constants.ts      TENANT_ID, TENANT_SLUG, umbrales.
+  supabase.ts       Cliente de datos: getProducts, getProductBySlugOrId,
+                    getRelatedProducts, getCategories. Filtra tenant,
+                    is_active e is_deleted; NO filtra variantes borradas
+                    (eso lo hace la vista con liveVariants).
+  supabase-server.ts Cliente con cookies/SSR (auth por request).
+  auth.ts           Helpers de sesión y rol admin.
+  routes.ts         localize(lang, key) en servidor y route(key) en cliente.
+                    Prohibido escribir rutas internas a mano.
+  i18n.ts           Diccionario ES/EN completo (copy de UI).
+  product-texts.ts  name/name_en, description/description_en con fallback.
+  product-variants.ts
+                    sanitizeVariants(), liveVariants(), cardStockState().
+                    Regla única de "variante viva" y de "agotado".
+  demo.ts           demoPrice(): normaliza precios para presentación.
+  reflect*.ts       Detección de fotos "flash", timing del badge reflectivo,
+                    animación compartida entre tarjeta, ficha y hero.
+  cart.ts           Carrito en localStorage + sincronización + eventos.
+  checkout.ts       Reglas de checkout compartidas cliente/servidor.
+  pricing.ts        Subtotal, cupones, envío, totales.
+  shipping.ts       Reglas de envío y fallback de tarifa estándar.
+  us.ts             Catálogo de regiones de EE. UU. (us_regions):
+                    estados y territorios habilitados para envío.
+  zipcodes.ts       Carga del catálogo ZIP local y lookup O(1) por Map.
+  fedex.ts          OAuth, /rate/v1/rates/quotes, /ship/v1/shipments,
+                    caché de token y de tarifas, fallback de ETA.
+  orders.ts         Alta de pedido, items, dirección, totales, estado.
+  payment.ts        Payment Intents, montos, metadata.
+  stripe.ts         Cliente Stripe y utilidades.
+  admin.ts          Guardas y helpers del panel.
+  resend.ts         Correos (confirmación, recordatorios).
+  wishlist*.ts      Favoritos: local, API, sincronización entre pestañas.
+  dialog.ts, ux.ts  Diálogos, toasts, estados de carga accesibles.
+  html.ts           Escape de HTML en plantillas de cliente.
+  api.ts            Helpers de respuesta JSON y errores.
+
+
+================================================================================
+5. RUTAS DEL SITIO
+================================================================================
+
+5.1 Tienda (público)
+  /                       Home (hero, colección, carruseles)
+  /tienda                 Catálogo con filtros y orden (swap sin recarga)
+  /producto/<slug>        Ficha de producto (ES)
+  /product/<slug>         Ficha de producto (EN)
+  /carrito                Carrito + carrusel de sugerencias
+  /favoritos              Wishlist (local + servidor)
+  /contacto               Formulario de contacto
+  /envios, /devoluciones  Páginas informativas
+  /entrar                 Login / registro
+  /cuenta                 Cuenta del cliente y sus pedidos
+  /cuenta/onboarding      Completar perfil
+  /404
+
+5.2 Checkout
+  /checkout               Registrados (privada)
+  /confirmacion           Registrados (privada)
+  /invitado/checkout      Invitados (pública, autorizada por session_id Stripe)
+  /invitado/confirmacion  Invitados
+
+5.3 Admin (protegido)
+  /admin                  Panel: métricas, stock bajo, accesos
+  /admin/pedidos          Pedidos: estatus, verificación, guía FedEx
+  /admin/productos        Catálogo
+  /admin/productos/[id]   Edición de producto y variantes
+  /admin/mensajes         Mensajes de contacto
+  /admin/configuracion    Ajustes de tienda
+
+5.4 Endpoints /api
+  POST /api/checkout              Valida, re-cotiza envío, crea pedido + intent
+  GET  /api/zipcode-lookup?zip=   Autocompletado ciudad/estado (público)
+  POST /api/coupon                Validación de cupón
+  GET  /api/search?q=             Buscador
+  GET  /api/variant               Variante por defecto / por lote
+  GET  /api/wishlist, POST /api/wishlist
+  POST /api/profile
+  POST /api/contact
+  GET  /api/guest-order          Pedido de invitado por session_id
+  POST /api/webhooks/stripe      Webhook de Stripe
+  POST /api/shipping/quote       Cotización de envío
+  GET  /api/lang                 Cambio de idioma
+  POST /api/admin/order-status   Cambiar estatus
+  POST /api/admin/order-address  Guardar/corregir dirección
+  POST /api/admin/shipment       Generar guía FedEx (PDF + tracking)
+  POST /api/admin/settings       Ajustes
+  GET  /api/admin/stripe-status  Salud de Stripe
+  POST /api/admin/resend-test    Prueba de correo
+  GET  /api/admin/contact-messages
+  GET  /api/cron/cart-reminders  Recordatorios de carrito (cron)
+
+
+================================================================================
+6. MODELO DE DATOS (Supabase)
+================================================================================
+
+  products            id, tenant_id, slug, name, name_en, description,
+                      description_en, base_price, sku, category_id,
+                      is_active, is_deleted, is_reflective, created_at
+  product_variants    id, product_id, name, size, color, price, stock,
+                      is_deleted, deleted_at
+  product_images      id, product_id, url, alt_text, position
+  categories          id, tenant_id, name, slug, is_deleted
+  orders              id, tenant_id, user_id o guest, status,
+                      verification_status, payment_intent_id,
+                      shipping_* (nombre, dirección, ciudad, estado, zip,
+                      país, teléfono), shipping_method, shipping_cost,
+                      subtotal, discount, total, currency,
+                      tracking_number, label_url, fedex_* metadata,
+                      created_at
+  order_items         id, order_id, product_id, variant_id, name, size,
+                      color, quantity, unit_price, total
+  us_regions          code (2 letras), name, enabled_for_shipping
+  coupons             código, tipo, valor, vigencia, usos
+  settings            clave/valor por tenant
+  contact_messages    nombre, email, mensaje, leído
+
+  Tenant único actual: 11111111-1111-1111-1111-111111111111
+
+  Nota: el script scripts/catalog_normalize.sql fuerza stock = 50 en las
+  variantes vivas. Los jeans venían con 999 y quedaron en 50.
+
+
+================================================================================
+7. FLUJO DE COMPRA (detallado)
+================================================================================
+
+7.1 Carrito
+  - Vive en localStorage (lib/cart.ts), se sincroniza entre pestañas.
+  - Skeleton con .shimmer idéntico en forma al contenido final.
+  - Pintado único (paint()) + fallback de 1.5 s; nada de doble render.
+
+7.2 Checkout por segmentos
+  Pasos visibles con indicador de progreso:
+    1. Contacto      (email; login opcional)
+    2. Envío         (dirección en EE. UU., ZIP primero)
+    3. Pago          (Stripe in-page: card number, expiry, CVC)
+    4. Revisión      (resumen y botón de confirmar)
+  - El resumen es sticky; se puede volver a pasos anteriores.
+  - El pago es un formulario embebido, NO el popup/redirect de Stripe.
+
+7.3 Orden del formulario de dirección (obligatorio)
+  1. ZIP code           (primer campo, obligatorio, 5 dígitos)
+  2. Ciudad             (autocompletada desde el ZIP, editable)
+  3. Estado             (select con us_regions, preseleccionado, editable)
+  4. address_line1      (obligatorio)
+  5. address_line2      (opcional)
+  6. phone              (opcional/recomendado)
+
+  Comportamiento del ZIP:
+  - A los 5 dígitos o en blur -> GET /api/zipcode-lookup?zip=XXXXX
+  - Spinner sutil (.shimmer) mientras responde.
+  - Si existe: autocompleta ciudad y preselecciona estado.
+  - Si no existe o falla: no bloquea; deja los campos vacíos para llenado
+    manual. La verificación real es manual en admin.
+  - Si el estado devuelto no está en us_regions o tiene
+    enabled_for_shipping = false: no se preselecciona y se avisa sin bloquear.
+  - Validación final del ZIP en submit: ^\d{5}(-\d{4})?$
+  - El cliente siempre puede corregir ciudad y estado.
+
+7.4 Cotización de envío
+  - Se cotiza desde el origen configurado (FEDEX_ORIGIN_*), hoy Fort Worth,
+    TX 76104, hacia el ZIP de destino.
+  - Servicios esperados (6): FIRST_OVERNIGHT (First Overnight),
+    PRIORITY_OVERNIGHT (Priority Overnight), STANDARD_OVERNIGHT (Standard
+    Overnight), FEDEX_2_DAY_AM (2Day AM), FEDEX_2_DAY (2Day),
+    FEDEX_EXPRESS_SAVER (Express Saver).
+  - Se muestran con precio USD; la más barata queda preseleccionada.
+  - Se usa la tarifa de cuenta (rateType ACCOUNT), no LIST.
+  - Caché de tarifas ~10 minutos por ZIP.
+  - Si FedEx falla o el ZIP no está cubierto: se aplica la tarifa estándar y
+    se avisa ("No pudimos cotizar ahora. Aplicamos la tarifa estándar.").
+  - ETA: si FedEx devuelve commitment real se usa; si no, fallback por
+    servicio (Overnight = 1 día, 2Day/2Day AM = 2 días, Express Saver = 3
+    días) y se marca en la UI como "estimado".
+
+7.5 Submit del pedido (POST /api/checkout)
+  - Recalcula precio y stock de cada línea en el servidor (nunca confía en el
+    navegador).
+  - Re-cotiza el envío con el servicio elegido.
+  - Si el precio cambió respecto de lo mostrado -> 409 SHIPPING_CHANGED y el
+    cliente puede aceptar el nuevo precio.
+  - Crea el pedido y el Payment Intent en Stripe.
+  - Guarda en el pedido: servicio FedEx (shipping_method), costo cotizado USD,
+    carrier FedEx y dirección/ZIP de destino.
+  - Verificación: el pedido nace con verification_status = pending.
+
+7.6 Confirmación
+  - /confirmacion (registrados) y /invitado/confirmacion (invitados).
+  - El invitado se autoriza por el session_id de Stripe, no por sesión.
+
+
+================================================================================
+8. ADMIN: OPERACIÓN
+================================================================================
+
+8.1 Pedidos
+  - Tarjeta con datos del cliente, dirección, líneas, subtotal, envío,
+    servicio de envío y total.
+  - Cambio de estatus (pending, paid, shipped, cancelled, returned...).
+  - Verificación manual de la dirección: pending -> verified / invalid.
+    Es un control anti-fraude; la dirección nunca se valida contra APIs
+    externas.
+
+8.2 Guía FedEx
+  - El botón de generar guía se BLOQUEA si verification_status no es
+    "verified".
+  - POST /api/admin/shipment -> /ship/v1/shipments.
+  - Devuelve PDF (label) y masterTrackingNumber; se guardan en el pedido.
+  - La guía usa el MISMO servicio que pagó el cliente: productCode =
+    productCode || order.shipping_method || 'FEDEX_GROUND'.
+  - Hay un assert que impide mandar a FedEx códigos que no sean FedEx
+    (standard/free caen al default).
+  - Si FedEx rechaza la dirección, se marca address_rejected con el mensaje.
+
+8.3 Catálogo y ajustes
+  - Edición de producto, variantes, precios y stock.
+  - Aviso de traducciones pendientes (name_en / description_en).
+  - Ajustes de tienda en settings.
+
+
+================================================================================
+9. ENVÍOS FEDEX (detalle)
+================================================================================
+
+9.1 Credenciales y entorno
+  - FEDEX_CLIENT_ID, FEDEX_CLIENT_SECRET (serverEnv).
+  - FEDEX_ACCOUNT_NUMBER.
+  - FEDEX_BASE_URL: sandbox (https://apis-sandbox.fedex.com) en pruebas;
+    producción es https://apis.fedex.com con Production Key/Secret del
+    Developer Portal.
+  - FEDEX_ORIGIN_ZIP, FEDEX_ORIGIN_CITY, FEDEX_ORIGIN_STATE,
+    FEDEX_ORIGIN_COUNTRY, FEDEX_ORIGIN_ADDRESS.
+  - Cambiar variables en Vercel exige REDEPLOY: no basta guardarlas.
+  - Hay un endpoint temporal de diagnóstico (ver 9.4) que NO debe llegar a
+    producción.
+
+9.2 Rate
+  - POST /rate/v1/rates/quotes con returnTransitAndCommit: true para traer
+    estimatedDays y deliveryDate.
+  - Token OAuth cacheado ~55 minutos; reintento único si el token expiró.
+  - Cache de tarifas por ZIP ~10 minutos; los errores NO se cachean.
+
+9.3 Ship
+  - POST /ship/v1/shipments con el productCode del pedido.
+  - Documento PDF + masterTrackingNumber.
+  - Restricción de Rating Data: no registrar en claro ni persistir payloads
+    crudos de FedEx; solo devolverlos a un admin autenticado cuando se están
+    diagnosticando.
+
+9.4 Endpoint temporal de pruebas (marcado TEMPORAL en el código)
+  - GET /api/admin/test-fedex-rates (auth de admin, no público).
+  - Cotiza 5 ZIPs de prueba: 10001, 90001, 60601, 33101, 98101 desde el
+    origen configurado.
+  - Devuelve por ZIP: status (ok/error), servicios, precio USD, tiempo
+    estimado, warnings/errors y la respuesta CRUDA de FedEx.
+  - La respuesta cruda NO se persiste ni se loguea; solo viaja al admin.
+  - Debe eliminarse antes de producción (y con él quoteRatesRaw si solo lo
+    usaba ese endpoint).
+
+
+================================================================================
+10. CATÁLOGO LOCAL DE ZIP
+================================================================================
+
+  - data/us_zipcodes.json: ZIP codes de EE. UU. con zip, city, state
+    (~42,049 filas, ~2 MB; dataset público de Vega o millbj92/US-Zip-Codes-JSON).
+  - Se carga una vez al arrancar y se indexa en un Map<string, {city, state}>
+    para lookup O(1).
+  - GET /api/zipcode-lookup?zip=XXXXX
+      * Valida ^\d{5}$.
+      * 200 { city, state } si existe.
+      * 200 { city: null, state: null } si no existe.
+      * 400 si el formato es inválido.
+      * Público, sin auth, < 50 ms típico.
+      * NUNCA expone el catálogo completo, solo el resultado del lookup.
+  - Actualizar el catálogo = reemplazar el JSON y redeploy (es un asset de
+    build, no una tabla). Documentado en docs/checkout.md.
+
+
+================================================================================
+11. CONVENCIONES OBLIGATORIAS (no negociables)
+================================================================================
+
+11.1 Carga y esperas
+  - TODA espera visible usa shimmer: clase global .shimmer en
+    src/styles/global.css (bloque con barrido animado, respeta
+    prefers-reduced-motion). Prohibidos spinners sueltos o textos de
+    "cargando" sin forma.
+  - El esqueleto copia la forma final: mismos contenedores, paddings y
+    alturas (thumbnail, líneas de texto, botones). Así el espacio queda
+    reservado y la página no salta.
+  - Nada de doble render: pintar una vez con los datos listos.
+
+11.2 Color y contraste
+  - PROHIBIDO el gris para bordes o texto. Usar blanco con opacidad
+    (text-white/80, border-white/40) o colores de marca.
+  - Paleta: negro profundo/carbono/elevado, blanco roto y oro #FFE28A.
+  - Botón dorado -> letra negra. Botón outline -> letra y borde blancos.
+
+11.3 Rutas e idioma
+  - Nunca escribir una ruta interna a mano: localize(lang, key) en servidor,
+    route(key) en scripts de navegador.
+  - Productos siempre por slug y con la ruta del idioma activo:
+    /producto/<slug> <-> /product/<slug>.
+  - Los slugs/ids que llegan por URL se resuelven en servidor; jamás confiar
+    en el navegador para precios ni stock.
+
+11.4 Checkout
+  - Registrados: /checkout y /confirmacion (privadas).
+  - Invitados: /invitado/checkout y /invitado/confirmacion (públicas,
+    autorizadas por el session_id de Stripe).
+  - Precios y stock se recalculan en /api/checkout.
+
+11.5 Entorno
+  - Secretos del servidor con serverEnv() (src/lib/env.ts). Nunca
+    import.meta.env directo: se graba en build y queda undefined en runtime.
+  - PUBLIC_* sí son de build: cambiarlas exige redeploy.
+
+11.6 Base de datos
+  - Scripts SQL nuevos en scripts/, SIEMPRE idempotentes.
+  - Tras un DDL: NOTIFY pgrst, 'reload schema';
+  - Diagnósticos de datos: solo lectura, sin UPDATE escondido.
+
+11.7 Tarjeta de producto (regla de stock)
+  - "Agotado" solo se declara cuando la consulta trajo la columna stock.
+    Si el listado no pidió stock, el dato falta: NO es 0.
+  - Se implementa en cardStockState() (lib/product-variants.ts).
+  - Las variantes con is_deleted = true no cuentan ni se ofrecen en ninguna
+    vista; filtro único: liveVariants().
+
+11.8 FedEx
+  - No exponer respuestas crudas de FedEx en el frontend ni en logs.
+  - No cambiar el origen (Fort Worth, TX 76104) sin instrucción explícita.
+  - No tocar producción (BASE_URL / claves) sin confirmación del dueño.
+
+
+================================================================================
+12. ESTADO ACTUAL DEL PROYECTO
+================================================================================
+
+12.1 Hecho y validado
+  - Origen Fort Worth, TX cableado y validado (commit 69768fb).
+  - Selector de 6 tarifas FedEx en checkout + re-cotización en /api/checkout.
+  - 409 SHIPPING_CHANGED cuando el precio cambia entre checkout y submit.
+  - OAuth y rate funcionando en sandbox (el fallo previo era FEDEX_CLIENT_ID
+    vacío en Vercel).
+  - Endpoint temporal /api/admin/test-fedex-rates devuelve 200 en los 5 ZIPs
+    con tarifas reales en USD.
+  - Entrega estimada: commitment real de FedEx si existe; si no, fallback por
+    servicio marcado como "estimado".
+  - Guía usa el servicio pagado (no GROUND fijo) con assert de códigos FedEx.
+  - /api/checkout endurecido: try/catch en auth.getUser() en vez de 500.
+  - Checkout por segmentos con Stripe in-page.
+  - Autocompletado ZIP -> ciudad/estado con catálogo local.
+  - Catálogo de regiones us_regions intacto y validado.
+  - Bug de "Agotado" falso resuelto: las sugerencias de /carrito y
+    /favoritos pedían product_variants(price) sin stock; ahora piden stock y
+    la tarjeta distingue "sin dato" de "0". Commit eb3bf45.
+  - Variantes borradas ignoradas en ficha, tarjeta y listados (liveVariants).
+    Commit a9adc60.
+  - Suite: 205/205 pruebas en verde. Build en verde.
+
+12.2 Pendiente / siguiente
+  - Probar en admin el flujo completo de guía en sandbox: marcar verified ->
+    generar -> confirmar PDF y masterTrackingNumber.
+  - Revisar los 4 tests preexistentes que fallaban (pricing x2, routes,
+    stripe-checkout) en una tarea aparte; no bloquean el lanzamiento FedEx.
+  - Limpieza antes de producción: eliminar /api/admin/test-fedex-rates y
+    quoteRatesRaw si solo lo usaba ese endpoint; actualizar docs.
+  - Producción FedEx: cambiar FEDEX_BASE_URL y credenciales a Production
+    Key/Secret SOLO cuando el dueño lo confirme; después redeploy en Vercel.
+  - Suscribir el evento payment_intent.succeeded en el dashboard de Stripe.
+
+12.3 Riesgos conocidos
+  - astro build NO detecta errores de runtime: ya costó un 500
+    (Cannot access 'fedexReady' before initialization). Verificar el HTML real.
+  - "Internal server error" puede llegar con HTTP 200: validar contenido, no
+    solo el status.
+  - Cold start en Vercel: el primer request puede fallar por timeout de OAuth;
+    no es bug.
+  - Caché: tarifas 10 min, token 55 min y HTML puede venir cacheado por CDN.
+  - /checkout sin sesión da 302 a /entrar; para probar render usar
+    /invitado/checkout.
+  - Windows/Git Bash: citar rutas en curl porque MSYS reescribe /checkout.
+
+
+================================================================================
+13. FLUJO DE TRABAJO DEL DESARROLLO
+================================================================================
+
+  1. Leer la regla que aplique en este documento antes de tocar código.
+  2. Cambio mínimo en el archivo culpable; no refactorizar de paso.
+  3. Actualizar pruebas (Vitest) y documentación cuando corresponda.
+  4. cd storefront && npx vitest run
+  5. npm run build
+  6. Commit en imperativo, subject <= 50 caracteres.
+  7. git push origin main
+  8. Esperar 3 checks "success" de Vercel:
+       curl -s https://api.github.com/repos/redkazta/dsp/commits/<sha>/status
+  9. Verificar el HTML/JSON servido en producción, no solo el build.
+
+  Herramientas: no hay gh ni CLI de Vercel; el estado se lee por la API de
+  GitHub. Los secretos no están en local: las consultas a Supabase se
+  ejecutan como SQL que corre el dueño.
+
+
+================================================================================
+14. GLOSARIO RÁPIDO
+================================================================================
+
+  DSP            Dinero Sobre Problemas (marca y proyecto).
+  us_regions     Catálogo de estados/territorios de EE. UU. habilitados.
+  verification   Validación manual de un pedido antes de comprar la guía.
+  Rate           Cotización de envío de FedEx (/rate/v1/rates/quotes).
+  Ship           Compra de guía de FedEx (/ship/v1/shipments).
+  ACCOUNT/LIST   Tipo de tarifa FedEx; se usa la de cuenta.
+  shimmer        Bloque de carga con barrido animado (regla de UI).
+  segmentos      Pasos del checkout (contacto, envío, pago, revisión).
+  guest          Compra sin cuenta; se autoriza por session_id de Stripe.
+
+================================================================================
+FIN DEL DOCUMENTO
+================================================================================

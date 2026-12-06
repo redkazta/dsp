@@ -94,8 +94,19 @@ import { localize } from '../lib/routes';
 
 <BaseLayout
   title={t.shop.metaTitle}
-  description={t.shop.metaDescription}
->
+  description={t.shop.metaDescription}>
+  <!-- ============ BANNER NAVIDEÑO ============ -->
+  <section class="border-b-2 border-white/20 bg-noise/30">
+    <div class="page-container py-4 sm:py-6 lg:py-8 text-center">
+      <h2 class="font-titulos text-3xl sm:text-4xl lg:text-5xl text-rojo-navidad mb-3">
+        ¡Feliz Navidad!
+      </h2>
+      <p class="text-white/70 text-lg sm:text-xl">
+        Explora nuestra colección completa con filtros navideños.
+      </p>
+    </div>
+  </section>
+
   <!-- Todo lo que cambia al filtrar u ordenar. El JS lo reemplaza por fetch
        sin recargar la página. -->
   <div id="shop-live" data-shop-query={Astro.url.search}>

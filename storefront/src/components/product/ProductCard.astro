@@ -107,13 +107,14 @@ const cancelLabel = lang === 'es' ? 'Cancelar' : 'Cancel';
 >
   <a href={href} class="block">
     <!-- Imagen: marco 1:1, mismo encuadre para toda la colección -->
-    <div
-      class="product-frame border-2 product-media transition-colors duration-300"
-      data-reflect={reflect ? '1' : undefined}
-      data-reflect-flash={reflect ? reflectFlash : undefined}
-      data-reflect-ms={reflect ? 1000 : undefined}
-      data-reflect-rotates={reflect ? '1' : undefined}
-    >
+    <div class="christmas-frame-wrapper">
+      <div
+        class="product-frame border-2 product-media transition-colors duration-300"
+        data-reflect={reflect ? '1' : undefined}
+        data-reflect-flash={reflect ? reflectFlash : undefined}
+        data-reflect-ms={reflect ? 1000 : undefined}
+        data-reflect-rotates={reflect ? '1' : undefined}
+      >
       <ReflectBadge reflective={reflect} class={isSoldOut ? 'is-lowered' : ''} />
 
       <!-- El corazón vive DENTRO del marco: si cuelga de la tarjeta, se
@@ -247,12 +248,13 @@ const cancelLabel = lang === 'es' ? 'Cancelar' : 'Cancel';
         </div>
       )}
 
-      <!-- Línea dorada -->
-      <div class="absolute top-0 left-0 w-full h-0.5 bg-oro-brillo scale-x-0 transition-transform duration-500 origin-left z-10 product-line"></div>
+      <!-- Línea navideña: roja con guirnalda blanca -->
+      <div class="absolute top-0 left-0 w-full h-0.5 bg-rojo-navidad scale-x-0 transition-transform duration-500 origin-left z-10 product-line"></div>
 
       <!-- Marco sutil -->
       <div class="absolute inset-0 ring-2 ring-inset ring-transparent transition-all duration-500 pointer-events-none"></div>
     </div>
+  </div>
 
     <!-- Info: en móvil el nombre usa todo el ancho y el precio + acción bajan
          a su propia fila. Antes el nombre quedaba en una columna estrecha y
