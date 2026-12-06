@@ -81,6 +81,18 @@
     line-height: 1.7;
   }
 
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.2;
+    background-image: radial-gradient(1.5px 1.5px at 20px 30px, rgba(255,255,255,0.8), transparent);
+    background-size: 250px 200px;
+    animation: snowfall 20s linear infinite;
+  }
+
   button,
   a,
   input,
@@ -898,6 +910,11 @@ img.is-flash-photo {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+@keyframes snowfall {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 200px; }
 }
 
 .dsp-dialog-overlay {
