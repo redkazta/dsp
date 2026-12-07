@@ -34,9 +34,14 @@ export interface Props {
     }> | null;
     product_images?: Array<{ url: string; alt_text?: string; position?: number }> | null;
   };
+  /**
+   * Texto opcional de la etiqueta navideña. Si no se pasa, no se pinta
+   * nada y la tarjeta queda exactamente como siempre.
+   */
+  christmasBadge?: string | null;
 }
 
-const { product } = Astro.props;
+const { product, christmasBadge = null } = Astro.props;
 
 const lang = (Astro.locals.lang ?? 'es') as Lang;
 const t = getCopy(lang);
@@ -116,6 +121,13 @@ const cancelLabel = lang === 'es' ? 'Cancelar' : 'Cancel';
         data-reflect-rotates={reflect ? '1' : undefined}
       >
       <ReflectBadge reflective={reflect} class={isSoldOut ? 'is-lowered' : ''} />
+
+      <!-- Etiqueta navideña opcional (overlay absoluto, no desplaza nada) -->
+      {christmasBadge && (
+        <span class="badge-navideña absolute top-3 left-1/2 -translate-x-1/2 z-10">
+          {christmasBadge}
+        </span>
+      )}
 
       <!-- El corazón vive DENTRO del marco: si cuelga de la tarjeta, se
            posiciona sobre el nombre y el precio, no sobre la foto. -->
