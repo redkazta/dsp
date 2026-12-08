@@ -86,6 +86,7 @@ export const copy = {
     ],
     nav: {
       tienda: 'Tienda',
+      outfit: 'Arma tu outfit',
       nosotros: 'Nosotros',
       cuenta: 'Cuenta',
       buscar: 'Buscar',
@@ -928,6 +929,7 @@ export const copy = {
     ],
     nav: {
       tienda: 'Shop',
+      outfit: 'Build your fit',
       nosotros: 'About',
       cuenta: 'Account',
       buscar: 'Search',

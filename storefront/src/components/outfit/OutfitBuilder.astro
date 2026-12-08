@@ -1,0 +1,363 @@
+---
+import { getOutfitCopy } from '../../lib/outfit/copy';
+import type { OutfitCatalog } from '../../lib/outfit/catalog';
+import { formatMoney } from '../../lib/pricing';
+import type { Lang } from '../../lib/i18n';
+
+export interface Props {
+  lang: Lang;
+  catalog: OutfitCatalog;
+}
+
+const { lang, catalog } = Astro.props;
+const copy = getOutfitCopy(lang);
+
+const panels = [
+  {
+    slot: 'tops' as const,
+    label: copy.categories.tops,
+    products: catalog.byCategory.tops,
+    empty: copy.empty.tops,
+  },
+  {
+    slot: 'bottoms' as const,
+    label: copy.categories.bottoms,
+    products: catalog.byCategory.bottoms,
+    empty: copy.empty.bottoms,
+  },
+];
+
+const catalogJson = JSON.stringify(catalog.products).replace(/</g, '\\u003c');
+
+const summarySlots = [
+  { slot: 'tops' as const, label: copy.categories.tops },
+  { slot: 'bottoms' as const, label: copy.categories.bottoms },
+];
+---
+
+<section data-outfit-root class="relative border-y-2 border-white/25 bg-noise overflow-hidden">
+  <script type="application/json" id="outfit-catalog" set:html={catalogJson} />
+
+  <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full bg-oro-brillo/5 blur-[120px] pointer-events-none"></div>
+
+  <div class="relative page-container py-6 sm:py-8">
+    <header class="mb-5 sm:mb-7">
+      <span class="inline-block font-acentos text-[10px] uppercase tracking-[0.24em] text-oro-brillo border-2 border-oro-brillo px-2.5 py-1">
+        {copy.label}
+      </span>
+      <h2 class="mt-3 font-titulos text-2xl sm:text-4xl text-blancoRoto leading-tight">{copy.title}</h2>
+      <p class="mt-1 font-acentos text-[11px] uppercase tracking-[0.2em] text-oro-brillo">{copy.titleEn}</p>
+      <p class="mt-2 max-w-2xl text-sm sm:text-base text-white/80">{copy.intro}</p>
+    </header>
+    <div class="grid gap-4 lg:grid-cols-[248px_minmax(0,1fr)_300px] lg:gap-6 items-start">
+      <aside
+        data-outfit-listing
+        class="outfit-listing order-last w-full border-2 border-white/40 bg-negro-carbono"
+      >
+        <div class="flex items-center justify-between gap-2 px-3 pt-3 pb-2 lg:px-0 lg:pt-0">
+          <div class="flex gap-1.5" role="tablist" aria-label={copy.summary.title}>
+            {panels.map((panel) => (
+              <button
+                type="button"
+                data-outfit-tab={panel.slot}
+                role="tab"
+                aria-selected={panel.slot === 'tops' ? 'true' : 'false'}
+                class:list={['outfit-tab', { 'is-active': panel.slot === 'tops' }]}
+              >
+                {panel.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-outfit-close
+            class="lg:hidden font-acentos text-[10px] uppercase tracking-[0.16em] text-white hover:text-oro-brillo px-1.5 py-1"
+          >
+            {copy.sizes.cancel}
+          </button>
+        </div>
+        {
+          panels.map((panel) => (
+            <div
+              data-outfit-panel={panel.slot}
+              hidden={panel.slot !== 'tops'}
+              class="flex gap-2 overflow-x-auto scrollbar-none px-3 pb-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0"
+            >
+              {panel.products.map((product) => (
+                <button
+                  type="button"
+                  data-product-card
+                  data-product-id={product.id}
+                  data-slot={panel.slot}
+                  data-soldout={product.soldOut ? 'true' : 'false'}
+                  aria-pressed="false"
+                  disabled={product.soldOut}
+                  class="outfit-card group shrink-0 w-[124px] lg:w-full text-left border-2 border-white/25 p-2 lg:p-2.5 transition-colors disabled:opacity-70"
+                >
+                  <span class="relative block aspect-square overflow-hidden border-2 border-white/20 bg-negro-profundo">
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        width="240"
+                        height="240"
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-contain p-2"
+                      />
+                    ) : (
+                      <span class="shimmer absolute inset-0"></span>
+                    )}
+                    {product.soldOut && (
+                      <span class="absolute top-1 left-1 bg-negro-profundo border-2 border-white/50 px-1.5 py-0.5 font-acentos text-[8px] uppercase tracking-[0.14em] text-white">
+                        {copy.summary.soldOut}
+                      </span>
+                    )}
+                  </span>
+                  <span class="outfit-card-name mt-2 block font-acentos text-[11px] leading-snug text-blancoRoto line-clamp-2">
+                    {product.name}
+                  </span>
+                  <span class="mt-1 block font-acentos text-xs text-oro-brillo">{formatMoney(product.price)}</span>
+                </button>
+              ))}
+              {panel.products.length === 0 && (
+                <p class="text-xs text-white/80 py-6">{panel.empty}</p>
+              )}
+            </div>
+          ))
+        }
+      </aside>
+      <div class="order-first lg:order-none min-w-0 w-full">
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <p class="font-acentos text-[10px] uppercase tracking-[0.18em] text-white/80">{copy.viewer.label}</p>
+          <p class="hidden lg:block text-[10px] text-white/70">{copy.summary.approximate}</p>
+        </div>
+
+        <div
+          data-outfit-frame
+          class="relative w-full h-[380px] sm:h-[460px] lg:h-[600px] border-2 border-white/40 bg-negro-profundo overflow-hidden"
+        >
+          <canvas id="outfit-canvas" data-outfit-canvas class="absolute inset-0 w-full h-full touch-none"></canvas>
+
+          <div
+            data-outfit-loading
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-negro-profundo px-6"
+          >
+            <span class="shimmer block h-3 w-28"></span>
+            <span class="shimmer block h-[180px] w-[180px]"></span>
+            <span class="shimmer block h-3 w-40"></span>
+            <p class="font-acentos text-[10px] uppercase tracking-[0.2em] text-white/80">{copy.viewer.loading}</p>
+          </div>
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-1.5 px-2 w-full">
+            <button type="button" data-viewer="front" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.front}</button>
+            <button type="button" data-viewer="back" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.back}</button>
+            <button type="button" data-viewer="rotate" aria-pressed="false" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.rotate}</button>
+            <button type="button" data-viewer="reset" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.reset}</button>
+          </div>
+
+          <div data-outfit-fallback hidden class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-negro-profundo px-5 text-center">
+            <p class="font-acentos text-[11px] uppercase tracking-[0.2em] text-oro-brillo">{copy.fallback.title}</p>
+            <div class="grid grid-cols-2 gap-2 w-full max-w-[280px]">
+              <span class="relative block aspect-square border-2 border-white/40 overflow-hidden">
+                <img data-fallback-image="tops" alt="" class="w-full h-full object-contain p-2" hidden />
+              </span>
+              <span class="relative block aspect-square border-2 border-white/40 overflow-hidden">
+                <img data-fallback-image="bottoms" alt="" class="w-full h-full object-contain p-2" hidden />
+              </span>
+            </div>
+            <p class="max-w-sm text-sm text-white/80">{copy.viewer.webglFailed}</p>
+            <p class="max-w-sm text-xs text-white/70">{copy.fallback.note}</p>
+          </div>
+        </div>
+
+        <div class="lg:hidden mt-3 flex gap-2">
+          {panels.map((panel) => (
+            <button
+              type="button"
+              data-outfit-tab={panel.slot}
+              class:list={['outfit-tab flex-1 !justify-center', { 'is-active': panel.slot === 'tops' }]}
+            >
+              {panel.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <aside data-outfit-summary class="hidden lg:block w-full">
+        <div class="border-2 border-white/40 bg-negro-carbono p-4 sm:p-5">
+          <h3 class="font-titulos text-lg text-blancoRoto">{copy.summary.title}</h3>
+          <p class="mt-1 text-xs text-white/70">
+            <span data-outfit-count>0 {copy.summary.count}</span>
+          </p>
+
+          <ul class="mt-4 space-y-3 border-y border-white/20 py-3">
+            {summarySlots.map((entry) => (
+              <li data-summary-slot={entry.slot} class="flex items-center gap-3">
+                <span class="relative block w-12 h-12 shrink-0 border-2 border-white/30 bg-negro-profundo overflow-hidden">
+                  <img data-summary-image alt="" class="w-full h-full object-contain p-1" hidden />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span data-summary-name class="block font-acentos text-[11px] uppercase tracking-[0.14em] text-white/80">
+                    {copy.slots.empty}
+                  </span>
+                  <span data-summary-price class="block font-acentos text-xs text-oro-brillo" hidden></span>
+                </span>
+                <button
+                  type="button"
+                  data-summary-remove
+                  data-summary-remove-slot={entry.slot}
+                  hidden
+                  class="shrink-0 font-acentos text-[9px] uppercase tracking-[0.12em] text-white hover:text-oro-brillo border-2 border-white/40 px-2 py-1"
+                >
+                  {copy.slots.remove}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div class="flex items-baseline justify-between py-3">
+            <span class="font-acentos text-[10px] uppercase tracking-[0.18em] text-white/80">{copy.summary.total}</span>
+            <span data-outfit-total class="font-acentos text-2xl text-oro-brillo">{formatMoney(0)}</span>
+          </div>
+
+          <p data-outfit-error hidden role="alert" aria-live="polite" class="mb-3 border-2 border-red-400/50 bg-red-400/10 px-3 py-2 text-xs text-white"></p>
+
+          <button type="button" data-add-outfit class="btn-gold w-full !min-h-[46px]">
+            {copy.summary.add}
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="mobile-bar">
+    <div class="mobile-bar-inner">
+      <div class="min-w-0">
+        <p class="font-acentos text-[9px] uppercase tracking-[0.18em] text-white/80 leading-none mb-1">{copy.summary.total}</p>
+        <p data-outfit-total class="font-acentos text-xl text-oro-brillo leading-none">{formatMoney(0)}</p>
+      </div>
+      <button type="button" data-add-outfit class="btn-gold flex-1 max-w-[220px] !min-h-[46px] !py-2.5 !px-4 !text-xs">
+        {copy.summary.add}
+      </button>
+    </div>
+  </div>
+
+  <div data-size-modal hidden class="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="outfit-size-sheet w-full sm:max-w-md border-2 border-oro-brillo/50 bg-negro-carbono rounded-t-[20px] sm:rounded-[20px] p-5 max-h-[85vh] overflow-y-auto">
+      <p class="font-titulos text-lg text-blancoRoto">{copy.sizes.title}</p>
+      <p class="mt-1 text-xs text-white/80">{copy.sizes.subtitle}</p>
+
+      <div data-size-rows class="mt-4 space-y-4"></div>
+
+      <p data-size-error hidden role="alert" aria-live="polite" class="mt-3 border-2 border-red-400/50 bg-red-400/10 px-3 py-2 text-xs text-white"></p>
+
+      <div class="mt-5 flex flex-col-reverse sm:flex-row gap-2">
+        <button type="button" data-size-cancel class="btn-outline flex-1 !min-h-[44px]">{copy.sizes.cancel}</button>
+        <button type="button" data-size-confirm class="btn-gold flex-1 !min-h-[44px]">{copy.sizes.confirm}</button>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  [hidden] {
+    display: none !important;
+  }
+
+  .outfit-tab {
+    min-height: 34px;
+    padding: 0 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    font-family: 'Space Grotesk', Inter, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .outfit-tab:hover {
+    border-color: #ffe28a;
+    color: #ffe28a;
+  }
+
+  .outfit-tab.is-active {
+    border-color: #ffe28a;
+    color: #ffe28a;
+    background: rgba(255, 226, 138, 0.1);
+  }
+
+  .outfit-card:hover:not(:disabled) {
+    border-color: #ffe28a;
+  }
+
+  .outfit-card.is-selected {
+    border-color: #ffe28a;
+    background: rgba(255, 226, 138, 0.06);
+  }
+
+  .outfit-card.is-selected .outfit-card-name {
+    color: #ffe28a;
+  }
+  .outfit-size-btn {
+    min-height: 34px;
+    padding: 0 0.85rem;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    background: transparent;
+    color: #ffffff;
+    font-family: 'Space Grotesk', Inter, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .outfit-size-btn:hover {
+    border-color: #ffe28a;
+    color: #ffe28a;
+  }
+
+  .outfit-size-btn[aria-pressed='true'] {
+    background: #ffe28a;
+    border-color: #ffe28a;
+    color: #000000;
+  }
+
+  @media (max-width: 1023px) {
+    .outfit-listing {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      max-height: 58vh;
+      overflow-y: auto;
+      border-radius: 20px 20px 0 0;
+      border-bottom: 0;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      box-shadow: 0 -20px 44px -28px rgba(0, 0, 0, 0.95);
+      transition: transform 0.3s ease;
+    }
+
+    .outfit-listing[data-closed] {
+      transform: translateY(calc(100% + 10px));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .outfit-listing,
+    .outfit-tab,
+    .outfit-card,
+    .outfit-size-btn {
+      transition: none;
+    }
+  }
+</style>
+<script>
+  import '../../lib/outfit/boot.ts';
+</script>

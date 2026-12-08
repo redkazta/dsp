@@ -1,0 +1,21 @@
+---
+// SSR: el catálogo y el stock se resuelven en cada request.
+export const prerender = false;
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import OutfitBuilder from '../components/outfit/OutfitBuilder.astro';
+import { loadOutfitCatalog } from '../lib/outfit/catalog';
+import { getOutfitCopy } from '../lib/outfit/copy';
+import type { Lang } from '../lib/i18n';
+
+const lang = (Astro.locals.lang ?? 'es') as Lang;
+const copy = getOutfitCopy(lang);
+
+const catalog = await loadOutfitCatalog(lang);
+---
+<BaseLayout
+  title={`${copy.title} · ${copy.titleEn}`}
+  description={copy.intro}
+>
+  <OutfitBuilder lang={lang} catalog={catalog} />
+</BaseLayout>

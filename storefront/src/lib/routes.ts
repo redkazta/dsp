@@ -53,6 +53,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   privacy: { es: '/privacidad', en: '/privacy' },
   terms: { es: '/terminos', en: '/terms' },
   products: { es: '/producto/:slug', en: '/product/:slug' },
+  outfit: { es: '/outfit', en: '/build-your-fit' },
 };
 
 export type RouteKey = keyof typeof ROUTES;
