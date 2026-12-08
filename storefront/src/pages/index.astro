@@ -3,6 +3,7 @@ export const prerender = false;
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroCarousel from '../components/hero/HeroCarousel.astro';
+import HolidayCountdown from '../components/xmas/HolidayCountdown.astro';
 import ProductList from '../components/product/ProductList.astro';
 import { getHomeSlides } from '../lib/home-products';
 import { getCategories, getProducts, TENANT_SLUG } from '../lib/supabase';
@@ -39,6 +40,8 @@ const tiles = (categories ?? [])
 ---
 
 <BaseLayout title={t.meta.home.title} description={t.meta.home.description}>
+  <HolidayCountdown lang={lang} />
+
   <!-- ============ HERO ============ -->
   <section class="relative border-b-2 border-white/25 bg-noise overflow-hidden">
     <div class="absolute inset-0 snow-layer" aria-hidden="true"></div>

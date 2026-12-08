@@ -3,6 +3,7 @@ export const prerender = false;
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductList from '../components/product/ProductList.astro';
+import HolidayCountdown from '../components/xmas/HolidayCountdown.astro';
 import { getProducts, getCategories, TENANT_SLUG } from '../lib/supabase';
 import { getCopy, categoryName, type Lang } from '../lib/i18n';
 
@@ -98,6 +99,7 @@ import { localize } from '../lib/routes';
   <!-- Todo lo que cambia al filtrar u ordenar. El JS lo reemplaza por fetch
        sin recargar la página. -->
   <div id="shop-live" data-shop-query={Astro.url.search}>
+  <HolidayCountdown lang={lang} />
   <!-- Encabezado compacto: solo título, número de piezas y carrito -->
   <section class="relative border-b border-white/20 overflow-hidden">
     <div class="absolute inset-0 bg-noise"></div>

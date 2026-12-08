@@ -1,0 +1,41 @@
+---
+/**
+ * Banner de cuenta regresiva navideña.
+ *
+ * Todo se calcula en el servidor al renderizar: cero JS de cliente, cero
+ * doble pintado y sin salto de layout (el contenedor reserva su alto mínimo).
+ * Después del 25 de diciembre se muestra el saludo y se oculta el conteo.
+ *
+ * Las claves de `xmas` son las mismas en ES y EN (el tipo `Copy` se define
+ * desde el bloque español); solo cambia el valor según el idioma.
+ */
+import { getCopy, type Lang } from '../../lib/i18n';
+import { daysUntilChristmas } from '../../lib/xmas';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getCopy(lang);
+
+// Días de calendario: Math.round absorbe los cambios de horario de verano.
+const daysLeft = daysUntilChristmas(new Date());
+
+const text =
+  daysLeft > 0
+    ? t.xmas.faltan.replace('{n}', String(daysLeft))
+    : daysLeft === 0
+      ? t.xmas.esHoy
+      : t.xmas.pasado;
+---
+
+<section class="relative border-b-2 border-white/40 bg-negro-profundo">
+  <div class="page-container flex items-center justify-center gap-2 py-3 min-h-[44px] text-center">
+    <span aria-hidden="true" class="text-oro-brillo text-base leading-none">❄</span>
+    <p class="font-acentos text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] text-oro-brillo">
+      {text}
+    </p>
+  </div>
+  <div class="christmas-line mx-auto" aria-hidden="true"></div>
+</section>

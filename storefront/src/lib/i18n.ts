@@ -115,6 +115,11 @@ export const copy = {
       ctaFull: 'Ver el drop',
       reveal: 'Reflex',
     },
+    xmas: {
+      faltan: 'Faltan {n} días para Navidad',
+      esHoy: '¡Hoy es Navidad!',
+      pasado: '¡Feliz Navidad!',
+    },
     home: {
       heroLabel: 'Nuevo drop',
       heroText:
@@ -307,6 +312,8 @@ export const copy = {
       metaDescription: 'Completa tu compra de forma segura.',
       title: 'Finalizar compra',
       subtitle: 'Producción bajo pedido · Pago seguro con Stripe',
+      xmasBanner: 'Pedidos antes del 18 de diciembre llegan antes de Navidad',
+      xmasSummary: 'Pide antes del 18 de diciembre para recibirlo en Navidad.',
       guestNote: 'Estás comprando como invitado. Usamos tus datos solo para este pedido.',
       guestLogin: 'Inicia sesión',
       step1: 'Información de contacto',
@@ -958,6 +965,11 @@ export const copy = {
       ctaFull: 'Shop the drop',
       reveal: 'Reflex',
     },
+    xmas: {
+      faltan: '{n} days until Christmas',
+      esHoy: "It's Christmas!",
+      pasado: 'Merry Christmas!',
+    },
     home: {
       heroLabel: 'New drop',
       heroText: 'Hand-pressed reflective pieces. Short runs, made in Mexico.',
@@ -1149,6 +1161,8 @@ export const copy = {
       metaDescription: 'Complete your purchase securely.',
       title: 'Checkout',
       subtitle: 'Made to order · Secure payment with Stripe',
+      xmasBanner: 'Order by December 18 for Christmas delivery',
+      xmasSummary: 'Order by December 18 to get it by Christmas.',
       guestNote: 'You are checking out as a guest. We only use your details for this order.',
       guestLogin: 'Sign in',
       step1: 'Contact information',

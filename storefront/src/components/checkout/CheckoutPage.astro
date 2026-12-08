@@ -6,6 +6,7 @@ import { isStripeConfigured, stripePublishableKey } from '../../lib/stripe';
 import { isFedexConfigured } from '../../lib/fedex';
 import { SHIPPING_REGIONS } from '../../lib/us';
 import { getStoreSettings, shippingRulesFrom } from '../../lib/settings';
+import HolidayNotice from '../xmas/HolidayNotice.astro';
 
 interface Props {
   /** true = compra sin cuenta (se sirve en /invitado/checkout). */
@@ -83,6 +84,7 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
 
 <BaseLayout title={t.checkout.metaTitle} description={t.checkout.metaDescription} hideFooter>
   <script type="application/json" id="checkout-ui" set:html={JSON.stringify(ui)} />
+  <HolidayNotice lang={lang} variant="banner" />
   <section class="border-b-2 border-white/25 bg-noise">
     <div class="page-container py-6 sm:py-12">
       <nav class="mb-4 sm:mb-6">
@@ -93,6 +95,7 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
         </ol>
       </nav>
       <h1 class="font-titulos text-2xl sm:text-4xl lg:text-5xl text-blancoRoto leading-tight">{t.checkout.title}</h1>
+      <div class="christmas-line mt-3 sm:mt-4" aria-hidden="true"></div>
       <p class="mt-2 sm:mt-3 text-sm sm:text-base text-white/80">{t.checkout.subtitle}</p>
       {guest && (
         <p class="mt-2 text-sm text-white/70">
@@ -419,6 +422,7 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
            piezas + total, para que el formulario quede arriba y la compra
            no empiece con dos pantallas de resumen. -->
       <aside class="lg:col-span-1 order-1 lg:order-2">
+        <HolidayNotice lang={lang} variant="summary" />
         <details
           id="co-summary"
           class="co-summary lg:sticky lg:top-28"
