@@ -153,6 +153,7 @@ const summarySlots = [
             <button type="button" data-viewer="back" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.back}</button>
             <button type="button" data-viewer="rotate" aria-pressed="false" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.rotate}</button>
             <button type="button" data-viewer="reset" class="btn-outline !min-h-[32px] !px-3 !py-1 !text-[10px]">{copy.viewer.reset}</button>
+            <button type="button" data-viewer="flash" aria-pressed="false" aria-label="NORMAL / FLASH" title="NORMAL / FLASH" class="btn-outline outfit-flash-btn !min-h-[32px] !px-3 !py-1 !text-[10px]">FLASH</button>
           </div>
 
           <div data-outfit-fallback hidden class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-negro-profundo px-5 text-center">
@@ -323,6 +324,12 @@ const summarySlots = [
   }
 
   .outfit-size-btn[aria-pressed='true'] {
+    background: #ffe28a;
+    border-color: #ffe28a;
+    color: #000000;
+  }
+
+  .outfit-flash-btn[aria-pressed='true'] {
     background: #ffe28a;
     border-color: #ffe28a;
     color: #000000;

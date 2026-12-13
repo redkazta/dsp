@@ -53,6 +53,8 @@ export class OutfitViewer {
   // Rotación automática opcional.
   private autoRotate = false;
   private reducedMotion = false;
+  // Vista flash/reflectiva global (no es una SKU): solo cambia texturas decal.
+  private flashOn = false;
 
   private dragging = false;
   private lastX = 0;
@@ -242,6 +244,7 @@ export class OutfitViewer {
       const anchor = slot === 'tops' ? this.avatar.topAnchor : this.avatar.bottomAnchor;
       if (slot === 'bottoms') group.position.y = -0.3;
       anchor.add(group);
+      if (this.flashOn) this.applyFlash(group, true);
 
       current.group = group;
       current.asset = asset;
@@ -266,6 +269,35 @@ export class OutfitViewer {
     // dispararía siempre y la prenda nunca llegaría a montarse en el avatar.
     entry.group = null;
     entry.asset = null;
+  }
+
+  /** Estado global de vista flash/reflectiva. No toca producto, talla ni precio. */
+  setFlash(on: boolean) {
+    this.flashOn = on;
+    for (const slot of ['tops', 'bottoms'] as const) {
+      const g = this.slots[slot].group;
+      if (g) this.applyFlash(g, on);
+    }
+  }
+
+  /** Intercambia normal↔flash solo en decals que tengan variante flash. */
+  private applyFlash(group: THREE.Group, on: boolean) {
+    group.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const ud = mesh.userData as {
+        normalMap?: THREE.Texture;
+        flashMap?: THREE.Texture;
+      };
+      if (ud?.flashMap && ud.normalMap) {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        const next = on ? ud.flashMap : ud.normalMap;
+        if (mat && mat.map !== next) {
+          mat.map = next;
+          mat.needsUpdate = true;
+        }
+      }
+    });
   }
 
   /** Vista rápida: frente, espalda, lateral. */

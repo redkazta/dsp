@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import type { GarmentAsset } from './types';
+import type { PrintPack } from './prints';
 
 /** Paleta y medidas de la mascota. Encapsulable en `BrandAvatarConfig`. */
 export interface AvatarConfig {
@@ -201,11 +202,17 @@ function fabricMaterial(color: string, side: THREE.Side = THREE.FrontSide) {
   });
 }
 
-/** Convierte una data URL (o null) en `Texture` de Three. */
-export function textureFromUrl(url: string | null | undefined): THREE.Texture | null {
+/** Convierte una URL/data URL (o null) en `Texture` de Three. */
+export function textureFromUrl(
+  url: string | null | undefined,
+  onLoad?: (tex: THREE.Texture) => void
+): THREE.Texture | null {
   if (!url) return null;
   const loader = new THREE.TextureLoader();
-  const tex = loader.load(url);
+  const tex = loader.load(url, (loaded) => {
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    onLoad?.(loaded);
+  });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -213,11 +220,169 @@ export function textureFromUrl(url: string | null | undefined): THREE.Texture | 
   return tex;
 }
 
+// --- Decals transparentes D$P: tela negra base + estampados PNG -------------
+
+interface DecalOptions {
+  normalUrl: string;
+  flashUrl?: string;
+  width: number;
+  /** Alto/ancho inicial; se corrige al aspecto real cuando carga la imagen. */
+  aspect?: number;
+  position: [number, number, number];
+  rotationY?: number;
+}
+
+/**
+ * Plano con estampado transparente. `depthWrite:false` + polygonOffset y un
+ * pequeño desplazamiento físico evitan z-fighting y no proyectan a la cara
+ * opuesta. Guarda los mapas normal/flash en userData para el toggle de vista.
+ */
+function makeDecal(opts: DecalOptions): THREE.Mesh {
+  let mesh: THREE.Mesh;
+  const normalMap = textureFromUrl(opts.normalUrl, () => {
+    const im = normalMap.image as { width?: number; height?: number } | undefined;
+    if (im?.width && im?.height && mesh) {
+      const realH = opts.width * (im.height / im.width);
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.PlaneGeometry(opts.width, realH);
+    }
+  })!;
+  const flashMap = opts.flashUrl ? textureFromUrl(opts.flashUrl) : null;
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: normalMap,
+    transparent: true,
+    alphaTest: 0.03,
+    depthWrite: false,
+    roughness: 0.85,
+    metalness: 0,
+    side: THREE.FrontSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+
+  mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(opts.width, opts.width * (opts.aspect ?? 1)),
+    mat
+  );
+  mesh.position.set(opts.position[0], opts.position[1], opts.position[2]);
+  if (opts.rotationY) mesh.rotation.y = opts.rotationY;
+  mesh.renderOrder = 3;
+  mesh.userData.normalMap = normalMap;
+  if (flashMap) mesh.userData.flashMap = flashMap;
+  return mesh;
+}
+
+function markShadows(group: THREE.Group) {
+  group.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+}
+
+/** Playera: tela negra base + un único decal de pecho (sin mangas/espalda). */
+function buildDecalTshirt(pack: PrintPack): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'tshirt';
+  const base = fabricMaterial(pack.baseColor);
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.78, 0.4), base);
+  body.position.y = 0.04;
+  group.add(body);
+
+  for (const dir of [-1, 1]) {
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.36), base);
+    sleeve.position.set(dir * 0.5, 0.22, 0);
+    group.add(sleeve);
+  }
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 16), base);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.45;
+  group.add(collar);
+
+  const chest = pack.chest!;
+  group.add(
+    makeDecal({
+      normalUrl: chest.files.normal,
+      flashUrl: chest.files.flash,
+      width: 0.74 * 0.42, // ~42% del ancho frontal del torso
+      aspect: 0.72,
+      position: [0, 0.18, 0.208], // ~25-30% bajo el cuello, sobre la cara +Z
+    })
+  );
+
+  markShadows(group);
+  return group;
+}
+
+/**
+ * Jeans: mezclilla oscura base + decals independientes por cara y pierna.
+ * `observerSide` es el lado en la foto de esa cara; se convierte a x de mundo:
+ *  - frente (+Z): observador izq = x -0.19, der = x +0.19.
+ *  - espalda (-Z): observador izq = x +0.19 (anatómico izquierdo), der = -0.19.
+ * El texto no se espeja: el plano trasero rota Y=π y mira hacia -Z.
+ */
+function buildDecalJeans(pack: PrintPack): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'jeans';
+  const base = fabricMaterial(pack.baseColor);
+
+  const waist = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.42), base);
+  waist.position.y = 0.62;
+  group.add(waist);
+  const hip = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.26, 0.42), base);
+  hip.position.y = 0.4;
+  group.add(hip);
+
+  for (const x of [-0.19, 0.19]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.02, 0.36), base);
+    leg.position.set(x, -0.22, 0);
+    group.add(leg);
+  }
+
+  const LEG_X = 0.19;
+  const LEG_FACE_Z = 0.18; // mitad de la profundidad 0.36
+  const DECAL_W = 0.32 * 0.6; // 55-65% del ancho local de pierna
+  const HIGH_Y = 0.04;
+  const LOW_Y = -0.42;
+
+  for (const d of pack.legs ?? []) {
+    const isBack = d.face === 'back';
+    let x: number;
+    if (!isBack) x = d.observerSide === 'left' ? -LEG_X : LEG_X;
+    else x = d.observerSide === 'left' ? LEG_X : -LEG_X;
+
+    const y = d.vertical === 'high' ? HIGH_Y : LOW_Y;
+    const z = isBack ? -(LEG_FACE_Z + 0.008) : LEG_FACE_Z + 0.008;
+
+    group.add(
+      makeDecal({
+        normalUrl: d.files.normal,
+        flashUrl: d.files.flash,
+        width: DECAL_W,
+        aspect: 1.0,
+        position: [x, y, z],
+        rotationY: isBack ? Math.PI : 0,
+      })
+    );
+  }
+
+  markShadows(group);
+  return group;
+}
+
 /**
  * Geometría de playera: torso ligeramente mayor al cuerpo + mangas cortas.
  * Cada cara puede llevar su propio material (frente/espalda/lados/mangas).
  */
 export function buildTshirt(asset: GarmentAsset): THREE.Group {
+  if (asset.printPack?.geometry === 't-shirt' && asset.printPack.chest) {
+    return buildDecalTshirt(asset.printPack);
+  }
   const group = new THREE.Group();
   group.name = 'tshirt';
 
@@ -278,6 +443,9 @@ export function buildTshirt(asset: GarmentAsset): THREE.Group {
  * Cada pierna usa su propia textura para no duplicar estampados asimétricos.
  */
 export function buildJeans(asset: GarmentAsset): THREE.Group {
+  if (asset.printPack?.geometry === 'jeans' && asset.printPack.legs?.length) {
+    return buildDecalJeans(asset.printPack);
+  }
   const group = new THREE.Group();
   group.name = 'jeans';
 
@@ -334,6 +502,9 @@ export function disposeGroup(group: THREE.Object3D | null | undefined): void {
         m.map?.dispose();
         m.dispose();
       }
+      // El mapa flash es una segunda textura decal no asignada como `map` a la vez.
+      const ud = mesh.userData as { flashMap?: THREE.Texture } | undefined;
+      ud?.flashMap?.dispose?.();
     }
   });
   group.clear();

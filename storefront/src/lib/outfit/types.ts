@@ -1,3 +1,5 @@
+import type { PrintPack } from './prints';
+
 /**
  * Contratos del configurador "ARMA TU OUTFIT / BUILD YOUR FIT".
  *
@@ -71,6 +73,9 @@ export interface GarmentAsset {
 
   /** Modelo 3D opcional (GLB/GLTF) para una fase posterior. */
   modelUrl?: string | null;
+
+  /** Pack de decals curados (estampados transparentes D$P) cuando aplica. */
+  printPack?: PrintPack | null;
 
   /** Fecha de generación (ISO) y hash del recurso original. */
   generatedAt?: string;

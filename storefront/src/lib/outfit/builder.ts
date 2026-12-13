@@ -18,6 +18,7 @@ interface OutfitViewerLike {
   setGarment: (slot: Slot, product: OutfitGarment | null) => Promise<void>;
   setView: (view: 'front' | 'back') => void;
   setAutoRotate: (on: boolean) => void;
+  setFlash?: (on: boolean) => void;
   reset: () => void;
 }
 
@@ -192,6 +193,11 @@ if (root) {
       const next = button.getAttribute('aria-pressed') !== 'true';
       button.setAttribute('aria-pressed', String(next));
       viewer.setAutoRotate(next);
+    } else if (action === 'flash') {
+      const next = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(next));
+      button.classList.toggle('is-active', next);
+      viewer.setFlash?.(next);
     }
   }
   function buildSizeRows() {

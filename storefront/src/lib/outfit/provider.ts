@@ -19,6 +19,7 @@ import {
   toWorkingImage,
 } from './segment';
 import { buildManifest, confidenceLevel } from './manifest';
+import { findPrintPack } from './prints';
 import type {
   AssetConfidence,
   GarmentAsset,
@@ -139,6 +140,29 @@ export const ProceduralWebGarmentProvider: GarmentAssetProvider = {
     const key = `${input.productId}:${geometry}:v${ASSET_VERSION}`;
     const cached = cache.get(key);
     if (cached) return cached;
+
+    // Activo curado: tela negra base + decals PNG transparentes (sin procesar
+    // la fotografía completa). Cubre los 8 productos del catálogo D$P.
+    const pack = findPrintPack(input.name, input.category);
+    if (pack) {
+      const decal: GarmentAsset = {
+        productId: input.productId,
+        category: input.category,
+        zone: pack.geometry === 'jeans' ? 'legs' : 'torso',
+        geometry: pack.geometry,
+        version: ASSET_VERSION,
+        origin: 'manual',
+        sourceImages: [],
+        textures: {},
+        baseColor: pack.baseColor,
+        confidence: 'HIGH',
+        printPack: pack,
+        size: { width: TEXTURE_SIZE, height: TEXTURE_SIZE },
+        generatedAt: new Date().toISOString(),
+      };
+      cache.set(key, decal);
+      return decal;
+    }
 
     try {
       const asset = await processViews(input, signal);
