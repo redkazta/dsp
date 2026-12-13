@@ -1,0 +1,377 @@
+[
+  {
+    "product": "violet",
+    "state": "normal",
+    "face": "front",
+    "placement": "chest",
+    "file": "violet_normal_front_chest.png",
+    "source": "165028",
+    "crop": [
+      500,
+      380,
+      720,
+      540
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "azul-acero",
+    "state": "normal",
+    "face": "front",
+    "placement": "chest",
+    "file": "azul-acero_normal_front_chest.png",
+    "source": "165034",
+    "crop": [
+      500,
+      400,
+      715,
+      565
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "azul-acero",
+    "state": "flash",
+    "face": "front",
+    "placement": "chest",
+    "file": "azul-acero_flash_front_chest.png",
+    "source": "165040",
+    "crop": [
+      495,
+      398,
+      710,
+      555
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "crimson",
+    "state": "normal",
+    "face": "front",
+    "placement": "chest",
+    "file": "crimson_normal_front_chest.png",
+    "source": "165047",
+    "crop": [
+      490,
+      370,
+      710,
+      530
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "aurora",
+    "state": "normal",
+    "face": "front",
+    "placement": "chest",
+    "file": "aurora_normal_front_chest.png",
+    "source": "165054",
+    "crop": [
+      505,
+      385,
+      725,
+      545
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "aurora",
+    "state": "flash",
+    "face": "front",
+    "placement": "chest",
+    "file": "aurora_flash_front_chest.png",
+    "source": "165057",
+    "crop": [
+      495,
+      375,
+      715,
+      535
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-left",
+    "file": "jeans-gris_normal_front_image-left.png",
+    "source": "165102",
+    "crop": [
+      415,
+      390,
+      545,
+      520
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-right",
+    "file": "jeans-gris_normal_front_image-right.png",
+    "source": "165102",
+    "crop": [
+      700,
+      565,
+      840,
+      710
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "normal",
+    "face": "back",
+    "placement": "image-left",
+    "file": "jeans-gris_normal_back_image-left.png",
+    "source": "165134",
+    "crop": [
+      440,
+      370,
+      565,
+      495
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "normal",
+    "face": "back",
+    "placement": "image-right",
+    "file": "jeans-gris_normal_back_image-right.png",
+    "source": "165134",
+    "crop": [
+      710,
+      550,
+      850,
+      705
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "flash",
+    "face": "back",
+    "placement": "image-left",
+    "file": "jeans-gris_flash_back_image-left.png",
+    "source": "165140",
+    "crop": [
+      435,
+      370,
+      550,
+      485
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-gris",
+    "state": "flash",
+    "face": "back",
+    "placement": "image-right",
+    "file": "jeans-gris_flash_back_image-right.png",
+    "source": "165140",
+    "crop": [
+      705,
+      550,
+      835,
+      690
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-left",
+    "file": "jeans-morado_normal_front_image-left.png",
+    "source": "165150",
+    "crop": [
+      430,
+      355,
+      540,
+      450
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-right",
+    "file": "jeans-morado_normal_front_image-right.png",
+    "source": "165150",
+    "crop": [
+      705,
+      545,
+      825,
+      675
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "flash",
+    "face": "front",
+    "placement": "image-left",
+    "file": "jeans-morado_flash_front_image-left.png",
+    "source": "165153",
+    "crop": [
+      415,
+      355,
+      525,
+      465
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "flash",
+    "face": "front",
+    "placement": "image-right",
+    "file": "jeans-morado_flash_front_image-right.png",
+    "source": "165153",
+    "crop": [
+      700,
+      545,
+      825,
+      675
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "normal",
+    "face": "back",
+    "placement": "image-left",
+    "file": "jeans-morado_normal_back_image-left.png",
+    "source": "165201",
+    "crop": [
+      450,
+      370,
+      560,
+      465
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "normal",
+    "face": "back",
+    "placement": "image-right",
+    "file": "jeans-morado_normal_back_image-right.png",
+    "source": "165201",
+    "crop": [
+      725,
+      545,
+      845,
+      685
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "flash",
+    "face": "back",
+    "placement": "image-left",
+    "file": "jeans-morado_flash_back_image-left.png",
+    "source": "165210",
+    "crop": [
+      445,
+      370,
+      550,
+      470
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-morado",
+    "state": "flash",
+    "face": "back",
+    "placement": "image-right",
+    "file": "jeans-morado_flash_back_image-right.png",
+    "source": "165210",
+    "crop": [
+      720,
+      550,
+      840,
+      680
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jade",
+    "state": "normal",
+    "face": "front",
+    "placement": "chest",
+    "file": "jade_normal_front_chest.png",
+    "source": "165222",
+    "crop": [
+      515,
+      385,
+      735,
+      545
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-naranja",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-right",
+    "file": "jeans-naranja_normal_front_image-right.png",
+    "source": "165227",
+    "crop": [
+      650,
+      370,
+      765,
+      490
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-naranja",
+    "state": "normal",
+    "face": "front",
+    "placement": "image-left",
+    "file": "jeans-naranja_normal_front_image-left.png",
+    "source": "165227",
+    "crop": [
+      365,
+      540,
+      490,
+      700
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-naranja",
+    "state": "flash",
+    "face": "front",
+    "placement": "image-right",
+    "file": "jeans-naranja_flash_front_image-right.png",
+    "source": "165229",
+    "crop": [
+      675,
+      375,
+      790,
+      495
+    ],
+    "alpha": "estimated from photograph"
+  },
+  {
+    "product": "jeans-naranja",
+    "state": "flash",
+    "face": "front",
+    "placement": "image-left",
+    "file": "jeans-naranja_flash_front_image-left.png",
+    "source": "165229",
+    "crop": [
+      370,
+      540,
+      505,
+      695
+    ],
+    "alpha": "estimated from photograph"
+  }
+]
