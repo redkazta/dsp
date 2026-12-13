@@ -243,10 +243,13 @@ export class OutfitViewer {
       if (slot === 'bottoms') group.position.y = -0.3;
       anchor.add(group);
 
-      this.slots[slot] = { group, asset, controller: null };
+      current.group = group;
+      current.asset = asset;
+      current.controller = null;
       this.onGarmentState?.(slot, asset.confidence === 'LOW' ? 'low' : 'ok');
     } catch (err: any) {
       if (err?.name === 'AbortError') return;
+      if (current.controller === controller) current.controller = null;
       this.onGarmentState?.(slot, 'error');
     }
   }
@@ -257,7 +260,12 @@ export class OutfitViewer {
       entry.group.parent?.remove(entry.group);
       disposeGroup(entry.group);
     }
-    this.slots[slot] = { group: null, asset: null, controller: null };
+    // Se muta la entrada en lugar de reemplazar el objeto: `setGarment`
+    // conserva `current` y comprueba su controlador tras el `await`. Si se
+    // cambiara la identidad de `this.slots[slot]`, esa comprobación se
+    // dispararía siempre y la prenda nunca llegaría a montarse en el avatar.
+    entry.group = null;
+    entry.asset = null;
   }
 
   /** Vista rápida: frente, espalda, lateral. */
