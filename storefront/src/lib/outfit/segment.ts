@@ -344,7 +344,7 @@ export function composePanel(
   image: WorkingImage,
   seg: Segmentation,
   size: number,
-  options: { transparent: boolean }
+  options: { transparent: boolean; source?: CropRect }
 ): HTMLCanvasElement {
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d')!;
@@ -365,18 +365,22 @@ export function composePanel(
     ctx.fillRect(0, 0, size, size);
   }
 
-  // Encaja el bounding box de la prenda centrado con un margen del 6 %.
+  // Región a encajar: la prenda completa o el recorte del torso (sin las
+  // puntas de las mangas de la foto). Por defecto, toda la caja.
+  const region = options.source ?? seg.box;
+
+  // Encaja la región centrada con un margen del 6 %.
   const margin = size * 0.06;
   const avail = size - margin * 2;
-  const scale = Math.min(avail / seg.box.w, avail / seg.box.h);
-  const dw = seg.box.w * scale;
-  const dh = seg.box.h * scale;
+  const scale = Math.min(avail / region.w, avail / region.h);
+  const dw = region.w * scale;
+  const dh = region.h * scale;
   const dx = (size - dw) / 2;
   const dy = (size - dh) / 2;
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(clean, seg.box.x, seg.box.y, seg.box.w, seg.box.h, dx, dy, dw, dh);
+  ctx.drawImage(clean, region.x, region.y, region.w, region.h, dx, dy, dw, dh);
 
   // Suavizado de borde: se difumina 1px y se recompone solo el alfa.
   ctx.save();
@@ -386,10 +390,79 @@ export function composePanel(
   return canvas;
 }
 
+export interface CropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function medianNumber(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 /**
- * Plantilla de torso (camisa): mantiene la foto del frente como estampado
- * completo sobre un lienzo de la proporción del panel frontal. Las mangas y
- * laterales se pintan aparte con el color de tela (`fabric`).
+ * Columna del cuerpo de la playera. En el tramo inferior de la silueta (por
+ * debajo de las sisas) las mangas extendidas ya no están: la extensión
+ * horizontal del foreground es el ancho real del torso. Recortar el panel a
+ * esa columna deja las puntas de las mangas de la foto fuera de la textura
+ * del pecho; las mangas 3D lisas cubren los brazos. Si faltan datos o la
+ * detección es dudosa, devuelve la caja completa (fallback seguro).
+ */
+export function torsoBodyCrop(
+  mask: Uint8Array,
+  box: CropRect,
+  imageWidth: number
+): CropRect {
+  const fallback: CropRect = { x: box.x, y: box.y, w: box.w, h: box.h };
+  if (box.h < 20 || box.w < 20) return fallback;
+
+  const yStart = box.y + Math.round(box.h * 0.55);
+  const yEnd = box.y + box.h;
+  const lefts: number[] = [];
+  const rights: number[] = [];
+
+  for (let y = yStart; y < yEnd; y += 2) {
+    const rowBase = y * imageWidth;
+    let minX = -1;
+    let maxX = -1;
+    for (let x = box.x; x < box.x + box.w; x += 1) {
+      if (mask[rowBase + x]) {
+        if (minX < 0) minX = x;
+        maxX = x;
+      }
+    }
+    if (minX >= 0 && maxX > minX) {
+      lefts.push(minX);
+      rights.push(maxX);
+    }
+  }
+
+  if (lefts.length < 4) return fallback;
+
+  const bodyLeft = medianNumber(lefts);
+  const bodyRight = medianNumber(rights);
+  const bodyWidth = bodyRight - bodyLeft;
+
+  // El torso ocupa una fracción sustancial del ancho total (que incluye las
+  // mangas extendidas). Si es muy estrecho, la medición salió mal.
+  if (bodyWidth < box.w * 0.35) return fallback;
+
+  const pad = Math.round(bodyWidth * 0.04);
+  const x0 = Math.max(box.x, Math.round(bodyLeft) - pad);
+  const x1 = Math.min(box.x + box.w, Math.round(bodyRight) + pad);
+  if (x1 - x0 < box.w * 0.35) return fallback;
+
+  return { x: x0, y: box.y, w: x1 - x0, h: box.h };
+}
+
+/**
+ * Plantilla de torso (camisa): el cuerpo/pecho de la prenda recortado sobre
+ * el color de tela. Las mangas extendidas de la foto se excluyen del panel
+ * (las cubren las mangas 3D lisas) para que el estampado no se repita ni el
+ * torso salga encogido; laterales y espalda llevan tela (`fabric`).
  */
 export function buildTopTexture(
   image: WorkingImage,
@@ -401,7 +474,8 @@ export function buildTopTexture(
   ctx.fillStyle = seg.fabric;
   ctx.fillRect(0, 0, size, size);
 
-  const panel = composePanel(image, seg, size, { transparent: true });
+  const source = torsoBodyCrop(seg.mask, seg.box, image.width);
+  const panel = composePanel(image, seg, size, { transparent: true, source });
   ctx.drawImage(panel, 0, 0, size, size);
 
   return canvas;

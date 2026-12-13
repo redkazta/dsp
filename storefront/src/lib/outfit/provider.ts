@@ -27,7 +27,7 @@ import type {
   GarmentResolveInput,
 } from './types';
 
-export const ASSET_VERSION = 2;
+export const ASSET_VERSION = 3;
 const TEXTURE_SIZE = 512;
 
 /** Caché en memoria de texturas procesadas (por activo + versión). */
