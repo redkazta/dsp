@@ -244,10 +244,9 @@ export function buildTshirt(asset: GarmentAsset): THREE.Group {
   body.position.y = 0.04;
   group.add(body);
 
-  // Mangas cortas, usando color de tela (o la textura del frente como detalle).
-  const sleeveMat = frontTex
-    ? new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.9 })
-    : fabricMaterial(asset.baseColor);
+  // Mangas cortas de tela lisa. La textura completa del frente no se repite
+  // en cada caja: hacerlo dibujaba copias flotantes de la playera en los brazos.
+  const sleeveMat = fabricMaterial(asset.baseColor);
 
   for (const dir of [-1, 1]) {
     const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.36), sleeveMat);

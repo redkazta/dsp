@@ -48,6 +48,9 @@ export interface ProcessedPanel {
 
 const TARGET = 600; // lado mayor de trabajo
 const BG_TOLERANCE = 34; // distancia euclidiana de color para "es fondo"
+// Fracción del lado menor que se erosiona la máscara para quitar el anillo de
+// sombra/halo del borde (la sombra media no sale solo con el flood fill).
+const EDGE_ERODE_FRACTION = 0.012;
 
 /** Lee una imagen en un canvas de trabajo y devuelve sus píxeles. */
 export function toWorkingImage(img: HTMLImageElement | ImageBitmap, max = TARGET): WorkingImage {
@@ -189,6 +192,62 @@ export function floodFromEdges(image: WorkingImage, bg: Rgb, tolerance = BG_TOLE
   return mask;
 }
 
+/**
+ * Erosión binaria (8 vecinos) por iteraciones: encoge la máscara `radius`
+ * píxeles. Se usa para quitar el anillo de sombra/halo que el flood fill no
+ * alcanza en las fotos de producto sobre fondo claro. El relleno de textura
+ * es del color de la tela, por lo que el borde erosionado se recompone con
+ * ese color y no se pierde estampado interior (el logo está lejos del borde).
+ */
+export function erodeMask(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  radius: number
+): Uint8Array {
+  if (radius <= 0) return mask;
+
+  let current = mask;
+  for (let step = 0; step < radius; step += 1) {
+    const next = new Uint8Array(width * height);
+    let removed = 0;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        if (!current[p]) continue;
+
+        let allForeground = true;
+        for (let dy = -1; dy <= 1 && allForeground; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = x + dx;
+            const ny = y + dy;
+            if (
+              nx < 0 ||
+              ny < 0 ||
+              nx >= width ||
+              ny >= height ||
+              !current[ny * width + nx]
+            ) {
+              allForeground = false;
+              removed += 1;
+              break;
+            }
+          }
+        }
+
+        if (allForeground) next[p] = 1;
+      }
+    }
+
+    current = next;
+    if (removed === 0) break;
+  }
+
+  return current;
+}
+
 /** Bounding box de los píxeles marcados como prenda. */
 export function boundingBox(mask: Uint8Array, width: number, height: number) {
   let minX = width;
@@ -254,7 +313,10 @@ export function segment(image: WorkingImage): Segmentation {
     };
   }
 
-  const mask = floodFromEdges(image, bg.color);
+  const floodMask = floodFromEdges(image, bg.color);
+  const erodeRadius = Math.round(Math.min(width, height) * EDGE_ERODE_FRACTION);
+  const mask =
+    erodeRadius > 0 ? erodeMask(floodMask, width, height, erodeRadius) : floodMask;
   const box = boundingBox(mask, width, height);
   const area = mask.reduce((sum, v) => sum + v, 0);
   const coverage = area / (width * height);
