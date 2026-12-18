@@ -13,10 +13,7 @@ import { createSupabaseServerClient } from './lib/supabase-server';
 import { STAFF_ROLES, NOT_FOUND_HEADERS } from './lib/constants';
 import { LANG_COOKIE, langFromAcceptHeader, normalizeLang } from './lib/i18n';
 import { aliasToCanonical, canonicalPath } from './lib/routes';
-
-/** Rutas que no necesitan sesión ni consultas a Supabase. */
-const PUBLIC_ASSET = /^\/(_astro|_image|fonts|images|icons)\/|^\/(favicon|og-image|robots|sitemap)\./i;
-const PUBLIC_FILE = /\.(?:css|js|mjs|map|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|txt|xml|json)$/i;
+import { isStaticAsset } from './lib/assets';
 
 /** Se pueden visitar con o sin sesión. */
 const PUBLIC_PAGES = new Set(['/entrar', '/registro', '/recuperar', '/nueva-password']);
@@ -37,7 +34,7 @@ function safeNext(raw: string | null, fallback = '/cuenta') {
 export const onRequest = defineMiddleware(async (context: any, next: any) => {
   const { pathname } = context.url;
 
-  if (PUBLIC_ASSET.test(pathname) || (PUBLIC_FILE.test(pathname) && !pathname.startsWith('/api/'))) {
+  if (isStaticAsset(pathname)) {
     return next();
   }
 
