@@ -52,6 +52,8 @@ export function friendlyError(
         return "We couldn't start the payment. Try again in a moment.";
       case 'UNAVAILABLE':
         return 'An item in your cart is no longer available.';
+      case 'INVALID_COUPON':
+        return 'That coupon is invalid or no longer available.';
       case 'STORAGE':
         return "We couldn't save your cart. Try again.";
       default:
@@ -74,6 +76,8 @@ export function friendlyError(
       return 'No pudimos iniciar el pago. Intenta de nuevo en un momento.';
     case 'UNAVAILABLE':
       return 'Una pieza de tu carrito ya no está disponible.';
+    case 'INVALID_COUPON':
+      return 'Ese cupón no es válido o ya no está disponible.';
     case 'STORAGE':
       return 'No pudimos guardar tu carrito. Intenta de nuevo.';
     default:

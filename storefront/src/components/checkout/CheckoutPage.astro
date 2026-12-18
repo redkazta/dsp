@@ -473,6 +473,10 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
                 <span class="text-white/80">{t.cart.shipping}</span>
                 <span id="co-shipping" class="text-blancoRoto">—</span>
               </div>
+              <div id="co-discount-row" class="hidden justify-between">
+                <span class="text-white/80">{t.cart.discount}</span>
+                <span id="co-discount" class="text-oro-brillo">—</span>
+              </div>
               <p id="co-shipping-note" class="hidden text-[11px] text-white/60 leading-snug text-right"></p>
             </div>
 
@@ -763,6 +767,34 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
     const uiText = (key: string) => ui[key] ?? '';
     const pageLang = document.documentElement.dataset.lang === 'en' ? 'en' : 'es';
 
+    // Cupón aplicado en el carrito (regla kind/value) para previsualizar el
+    // descuento. El monto real siempre lo resuelve /api/checkout.
+    const COUPON_KEY = 'dsp_coupon_rule';
+    type CouponRule = { code: string; kind: 'percent' | 'fixed'; value: number };
+
+    const readCouponRule = (): CouponRule | null => {
+      try {
+        const raw = sessionStorage.getItem(COUPON_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.code !== 'string') return null;
+        const value = Number(parsed.value);
+        if (!Number.isFinite(value)) return null;
+        return { code: parsed.code, kind: parsed.kind === 'fixed' ? 'fixed' : 'percent', value };
+      } catch {
+        return null;
+      }
+    };
+
+    const discountFor = (subtotal: number): number => {
+      const rule = readCouponRule();
+      if (!rule || subtotal <= 0) return 0;
+      const raw = rule.kind === 'percent'
+        ? (subtotal * Math.min(100, Math.max(0, rule.value))) / 100
+        : Math.min(subtotal, Math.max(0, rule.value));
+      return Math.round(raw * 100) / 100;
+    };
+
     const form = document.getElementById('checkout-form') as HTMLFormElement;
     const payBtn = document.getElementById('pay-btn') as HTMLButtonElement;
     const errorEl = document.getElementById('pay-error')!;
@@ -902,6 +934,7 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
         amount: selectedQuote?.amount ?? null,
         zip: value('postalCode'),
         state: value('state'),
+        coupon: sessionStorage.getItem('dsp_coupon') || null,
       });
     }
 
@@ -1443,11 +1476,25 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
       const flat = flatShipping(subtotal);
       const shipping = selectedQuote ? selectedQuote.amount : flat;
       const pending = quoteLoading && fedexReady && flat > 0;
+      const discount = discountFor(subtotal);
 
       const shippingEl = document.getElementById('co-shipping')!;
       const totalEl = document.getElementById('co-total')!;
+      const discountRow = document.getElementById('co-discount-row');
+      const discountEl = document.getElementById('co-discount');
 
       document.getElementById('co-subtotal')!.textContent = `$${formatMXN(subtotal)}`;
+
+      if (discountRow && discountEl) {
+        if (discount > 0) {
+          discountRow.classList.remove('hidden');
+          discountRow.classList.add('flex');
+          discountEl.textContent = `−$${formatMXN(discount)}`;
+        } else {
+          discountRow.classList.add('hidden');
+          discountRow.classList.remove('flex');
+        }
+      }
 
       if (pending) {
         shippingEl.textContent = '—';
@@ -1456,9 +1503,10 @@ const canceled = Astro.url.searchParams.get('canceled') === '1';
         if (mobileBarTotal) mobileBarTotal.textContent = '—';
       } else {
         shippingEl.textContent = shipping === 0 ? uiText('free') : `$${formatMXN(shipping)}`;
-        totalEl.textContent = `$${formatMXN(subtotal + shipping)}`;
-        if (summaryTotal) summaryTotal.textContent = `$${formatMXN(subtotal + shipping)}`;
-        if (mobileBarTotal) mobileBarTotal.textContent = `$${formatMXN(subtotal + shipping)}`;
+        const total = subtotal - discount + shipping;
+        totalEl.textContent = `$${formatMXN(total)}`;
+        if (summaryTotal) summaryTotal.textContent = `$${formatMXN(total)}`;
+        if (mobileBarTotal) mobileBarTotal.textContent = `$${formatMXN(total)}`;
       }
 
       if (shippingNoteEl) {

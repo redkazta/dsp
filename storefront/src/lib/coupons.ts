@@ -28,7 +28,7 @@ export interface CouponRow {
 }
 
 export type CouponResult =
-  | { ok: true; code: string; kind: CouponKind; discount: number }
+  | { ok: true; code: string; kind: CouponKind; value: number; discount: number }
   | { ok: false; reason: CouponReason };
 
 export type CouponReason =
@@ -92,7 +92,7 @@ export function evaluateCoupon(
     return { ok: false, reason: 'invalid' };
   }
 
-  return { ok: true, code: coupon.code, kind: coupon.kind, discount };
+  return { ok: true, code: coupon.code, kind: coupon.kind, value, discount };
 }
 
 /**

@@ -151,6 +151,10 @@ import { localize } from '../lib/routes';
               <span class="text-white/75">{t.cart.shipping}</span>
               <span id="sum-shipping" class="text-blancoRoto text-right">{t.cart.shippingAtPay}</span>
             </div>
+            <div id="sum-discount-row" class="hidden justify-between gap-3 text-sm">
+              <span class="text-white/75">{t.cart.discount}</span>
+              <span id="sum-discount" class="text-oro-brillo text-right">—</span>
+            </div>
             <div id="free-shipping-progress" class="hidden">
               <div class="h-1 bg-white/20 mb-1.5">
                 <div id="free-shipping-bar" class="h-full bg-oro-brillo transition-all duration-500" style="width:0%"></div>
@@ -270,6 +274,35 @@ import { localize } from '../lib/routes';
     const ui = JSON.parse(document.getElementById('cart-ui')?.textContent || '{}') as Record<string, string>;
     const uiText = (key: string) => ui[key] ?? '';
 
+    // Cupón aplicado: se guarda el código y su regla (kind/value) para poder
+    // recalcular el descuento si cambia el carrito. El cobro real lo resuelve
+    // /api/checkout con los precios de la base de datos.
+    const COUPON_KEY = 'dsp_coupon_rule';
+    type CouponRule = { code: string; kind: 'percent' | 'fixed'; value: number };
+
+    const readCoupon = (): CouponRule | null => {
+      try {
+        const raw = sessionStorage.getItem(COUPON_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.code !== 'string') return null;
+        const value = Number(parsed.value);
+        if (!Number.isFinite(value)) return null;
+        return { code: parsed.code, kind: parsed.kind === 'fixed' ? 'fixed' : 'percent', value };
+      } catch {
+        return null;
+      }
+    };
+
+    const appliedCouponDiscount = (subtotal: number): number => {
+      const rule = readCoupon();
+      if (!rule || subtotal <= 0) return 0;
+      const raw = rule.kind === 'percent'
+        ? (subtotal * Math.min(100, Math.max(0, rule.value))) / 100
+        : Math.min(subtotal, Math.max(0, rule.value));
+      return Math.round(raw * 100) / 100;
+    };
+
     const empty = document.getElementById('cart-empty')!;
     const content = document.getElementById('cart-content')!;
     const suggest = document.getElementById('cart-suggest');
@@ -342,13 +375,28 @@ import { localize } from '../lib/routes';
 
       const subtotal = cartSubtotal();
       const shipping = shippingCostFor(subtotal, { freeFrom, cost: shipCost });
+      const discount = appliedCouponDiscount(subtotal);
+      const total = subtotal - discount + shipping;
 
       document.getElementById('sum-subtotal')!.textContent = `$${formatMXN(subtotal)}`;
-      document.getElementById('sum-total')!.textContent = `$${formatMXN(subtotal + shipping)}`;
+      document.getElementById('sum-total')!.textContent = `$${formatMXN(total)}`;
       document.getElementById('sum-shipping')!.textContent =
         subtotal === 0 ? '—' : shipping === 0 ? uiText('free') : `$${formatMXN(shipCost)}`;
 
-      if (mobBarTotal) mobBarTotal.textContent = `$${formatMXN(subtotal + shipping)}`;
+      const discountRow = document.getElementById('sum-discount-row');
+      const discountEl = document.getElementById('sum-discount');
+      if (discountRow && discountEl) {
+        if (discount > 0) {
+          discountRow.classList.remove('hidden');
+          discountRow.classList.add('flex');
+          discountEl.textContent = `−$${formatMXN(discount)}`;
+        } else {
+          discountRow.classList.add('hidden');
+          discountRow.classList.remove('flex');
+        }
+      }
+
+      if (mobBarTotal) mobBarTotal.textContent = `$${formatMXN(total)}`;
       mobBar?.classList.remove('hidden');
 
       const progress = document.getElementById('free-shipping-progress')!;
@@ -480,10 +528,21 @@ import { localize } from '../lib/routes';
 
         if (data?.ok) {
           sessionStorage.setItem('dsp_coupon', String(data.code));
+          try {
+            sessionStorage.setItem(
+              COUPON_KEY,
+              JSON.stringify({ code: String(data.code), kind: data.kind, value: Number(data.value) })
+            );
+          } catch {
+            // Sin storage no se puede recalcular; el checkout lo resuelve igual.
+          }
           paintCoupon(`−$${formatMXN(Number(data.discount) || 0)}`, 'success');
+          render();
         } else {
           sessionStorage.removeItem('dsp_coupon');
+          sessionStorage.removeItem(COUPON_KEY);
           paintCoupon(String(data?.message ?? uiText('couponInvalid')), 'error');
+          render();
         }
       } catch {
         paintCoupon(uiText('couponError'), 'error');
@@ -499,6 +558,13 @@ import { localize } from '../lib/routes';
         couponBtn?.click();
       }
     });
+
+    // Si ya había un cupón aplicado, se muestra su estado al volver al carrito.
+    const savedCoupon = readCoupon();
+    if (savedCoupon && couponInput) {
+      couponInput.value = savedCoupon.code;
+      paintCoupon(`−$${formatMXN(appliedCouponDiscount(cartSubtotal()))}`, 'success');
+    }
 
     refreshCartPrices()
       .then(({ removed }) => {
